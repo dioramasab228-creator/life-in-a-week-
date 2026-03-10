@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ta vie en semaines</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet" />
+<style>
+  /*
+    Palette accessible & universelle
+    ─────────────────────────────────
+    Fond       #FAFAF8  blanc chaud (repose les yeux, évite l'éblouissement)
+    Texte      #1A1A1E  quasi-noir  (ratio > 16:1 sur fond blanc)
+    Discret    #6B6B78  gris moyen  (ratio > 4.6:1 — seuil WCAG AA)
+    Très doux  #A8A8B3  gris clair  (uniquement pour éléments non-porteurs)
+    Accent     #1C5FD1  bleu sûr    (ratio > 5:1, universel, lisible daltonisme)
+    Vivant     #D97706  ambre chaud (ratio > 4.6:1, ≠ rouge → daltonisme)
+    Bordure    #E4E4E8  gris très léger
+    Surface    #F2F2F0  fond carte
+  */
+  :root {
+    --bg:       #FAFAF8;
+    --surface:  #F2F2F0;
+    --border:   #E4E4E8;
+    --muted:    #A8A8B3;
+    --soft:     #6B6B78;
+    --text:     #1A1A1E;
+    --blue:     #1C5FD1;
+    --amber:    #D97706;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    font-family: 'DM Mono', 'Courier New', monospace;
+    color: var(--text);
+    overflow-x: hidden;
+    min-height: 100vh;
+    /* Amélioration lisibilité globale */
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* barre de couleur en haut */
+  .top-bar {
+    position: fixed; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--blue) 60%, var(--amber) 100%);
+    z-index: 100;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 56px 24px 96px;
+  }
+
+  /* ── Typographie ── */
+  .title {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: clamp(2.2rem, 7vw, 4.2rem);
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    margin-bottom: 14px;
+    color: var(--text);
+    white-space: pre-line;
+  }
+
+  .subtitle {
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.22em;
+    color: var(--soft);
+  }
+
+  /* ── Steps ── */
+  .step-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--border); display: inline-block;
+    transition: background 0.4s, box-shadow 0.4s;
+  }
+  .step-dot.active {
+    background: var(--blue);
+  }
+
+  /* ── Formulaire ── */
+  .input-label {
+    display: block; font-size: 9px;
+    letter-spacing: 0.25em; color: var(--soft);
+    margin-bottom: 16px;
+  }
+
+  .date-input {
+    width: 100%; background: transparent;
+    border: none; border-bottom: 2px solid var(--blue);
+    font-family: 'DM Mono', monospace;
+    font-size: clamp(1.4rem, 4vw, 2.2rem);
+    font-weight: 300; color: var(--text);
+    padding: 10px 0; outline: none;
+    appearance: none; -webkit-appearance: none; border-radius: 0;
+    caret-color: var(--blue);
+    transition: border-color 0.3s;
+  }
+  .date-input:focus { border-bottom-color: var(--amber); }
+  .date-input::-webkit-calendar-picker-indicator {
+    opacity: 0.5; cursor: pointer;
+  }
+
+  .error-msg {
+    font-size: 10px; letter-spacing: 0.1em;
+    color: #B91C1C; /* rouge profond, lisible même avec deutéranopie */
+    margin-top: 12px;
+  }
+
+  .submit-btn {
+    margin-top: 40px;
+    background: var(--blue); color: #fff;
+    border: none; padding: 15px 40px;
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    letter-spacing: 0.25em; cursor: pointer; font-weight: 500;
+    transition: background 0.2s, transform 0.1s;
+    /* focus visible pour navigation clavier */
+  }
+  .submit-btn:hover  { background: #154eb0; }
+  .submit-btn:active { transform: scale(0.97); }
+  .submit-btn:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+
+  .back-btn {
+    background: none; border: none; font-family: 'DM Mono', monospace;
+    font-size: 9px; letter-spacing: 0.2em; color: var(--soft);
+    cursor: pointer; padding: 0; margin-bottom: 48px;
+    display: flex; align-items: center; gap: 8px;
+    transition: color 0.2s;
+  }
+  .back-btn:hover { color: var(--blue); }
+  .back-btn:focus-visible { outline: 2px solid var(--blue); }
+
+  /* ── Animations ── */
+  .fade-up { opacity: 0; transform: translateY(10px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .fade-up.visible { opacity: 1; transform: translateY(0); }
+  .fade-up.d1 { transition-delay: 0.05s; }
+  .fade-up.d2 { transition-delay: 0.25s; }
+  .fade-up.d3 { transition-delay: 0.45s; }
+  .fade-up.d4 { transition-delay: 0.65s; }
+  .fade-up.d5 { transition-delay: 0.85s; }
+
+  /* ── Âge ── */
+  .age-number {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(5rem, 18vw, 10rem);
+    font-weight: 300; line-height: 0.88;
+    letter-spacing: -0.03em; color: var(--text);
+    display: inline-block;
+  }
+
+  .weeks-badge {
+    display: inline-block;
+    background: #EFF4FF;
+    border: 1.5px solid #BFCFEF;
+    color: var(--blue);
+    padding: 5px 14px; font-size: 9px;
+    letter-spacing: 0.2em; margin-top: 16px;
+    font-weight: 500;
+  }
+
+  .divider {
+    width: 48px; height: 2px;
+    background: linear-gradient(90deg, var(--blue), transparent);
+    margin: 40px 0;
+  }
+
+  /* ── Grille ── */
+  .grid-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(52, 1fr); gap: 2.5px; min-width: 480px; }
+
+  .wk { aspect-ratio: 1; }
+  /* Utilise forme + couleur → accessible daltonisme */
+  .wk.lived    { background: var(--blue); }
+  .wk.current  {
+    background: var(--amber);
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  .wk.remaining {
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.6; }
+  }
+
+  /* ── Statistiques ── */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 1px; background: var(--border); border: 1.5px solid var(--border);
+  }
+  @media (min-width: 540px) { .stats-grid { grid-template-columns: repeat(3, 1fr); } }
+
+  .stat-cell {
+    background: var(--bg); padding: 24px 20px;
+    position: relative; overflow: hidden;
+    transition: background 0.2s;
+  }
+  .stat-cell::before {
+    content: ''; position: absolute; top: 0; left: 0;
+    width: 3px; height: 0; background: var(--blue);
+    transition: height 0.35s ease;
+  }
+  .stat-cell:hover { background: var(--surface); }
+  .stat-cell:hover::before { height: 100%; }
+
+  .stat-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.4rem, 4vw, 2rem); font-weight: 300;
+    color: var(--text); line-height: 1; margin-bottom: 10px;
+    letter-spacing: -0.01em;
+  }
+  .stat-label { font-size: 9px; letter-spacing: 0.15em; color: var(--soft); line-height: 1.5; }
+  .stat-sub   { font-size: 9px; letter-spacing: 0.1em; color: var(--muted); margin-top: 4px; }
+
+  /* ── Barre de progression ── */
+  .progress-track {
+    height: 6px; /* plus large = plus lisible */
+    background: var(--border);
+    border-radius: 3px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue) 70%, var(--amber) 100%);
+    border-radius: 3px;
+    transition: width 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.4s;
+  }
+
+  /* ── Citation ── */
+  .quote-block {
+    margin-top: 64px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1rem, 2.5vw, 1.15rem);
+    font-weight: 300; font-style: italic;
+    color: var(--soft); line-height: 1.8; max-width: 420px;
+    border-left: 3px solid var(--blue); padding-left: 20px;
+  }
+
+  .footer-note {
+    margin-top: 64px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 14px; font-style: italic;
+    color: var(--muted); text-align: center;
+    font-weight: 300; line-height: 1.8; letter-spacing: 0.05em;
+  }
+
+  /* ── Légende accessible ── */
+  .legend-swatch {
+    display: inline-block; width: 10px; height: 10px;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+<div class="top-bar" role="presentation"></div>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState } = React;
+const LIFE_YEARS  = 90;
+const TOTAL_WEEKS = LIFE_YEARS * 52;
+
+function getWeeksData(birthDate) {
+  const now   = new Date();
+  const birth = new Date(birthDate);
+  const diffDays = (now - birth) / (1000 * 60 * 60 * 24);
+  const weeksLived = Math.floor(diffDays / 7);
+  const daysLived  = Math.floor(diffDays);
+  const age = now.getFullYear() - birth.getFullYear() -
+    (now < new Date(now.getFullYear(), birth.getMonth(), birth.getDate()) ? 1 : 0);
+  return {
+    weeksLived, daysLived, age,
+    weeksRemaining: Math.max(0, TOTAL_WEEKS - weeksLived),
+    percentLived:   Math.min(100, (weeksLived / TOTAL_WEEKS) * 100),
+    heartbeats:     Math.floor(daysLived * 24 * 60 * 70),
+    sleepYears:     parseFloat((daysLived / 3).toFixed(1)),
+    breaths:        Math.floor(daysLived * 24 * 60 * 15),
+  };
+}
+
+const fmt = n => n.toLocaleString("fr-FR");
+
+function App() {
+  const [step,      setStep]      = useState(1);
+  const [birthDate, setBirthDate] = useState("");
+  const [error,     setError]     = useState("");
+  const [data,      setData]      = useState(null);
+  const [revealed,  setRevealed]  = useState(false);
+
+  const handleSubmit = () => {
+    if (!birthDate) { setError("veuillez entrer votre date de naissance"); return; }
+    const birth = new Date(birthDate), now = new Date();
+    if (birth > now)                                   { setError("la date ne peut pas être dans le futur"); return; }
+    if (now.getFullYear() - birth.getFullYear() > 120) { setError("date invalide"); return; }
+    setError(""); setData(getWeeksData(birthDate)); setRevealed(false); setStep(2);
+    setTimeout(() => setRevealed(true), 80);
+  };
+
+  const stats = data ? [
+    { label: "semaines vécues",    value: fmt(data.weeksLived),            sub: `sur ${fmt(TOTAL_WEEKS)} estimées` },
+    { label: "jours sur terre",    value: fmt(data.daysLived),             sub: `${data.age} ans` },
+    { label: "battements de cœur", value: fmt(data.heartbeats),            sub: "environ 70 bpm" },
+    { label: "années de sommeil",  value: data.sleepYears,                 sub: "un tiers de ta vie" },
+    { label: "respirations",       value: fmt(data.breaths),               sub: "environ 15/min" },
+    { label: "vie écoulée",        value: `${data.percentLived.toFixed(1)}%`, sub: `sur ${LIFE_YEARS} ans estimés` },
+  ] : [];
+
+  return (
+    <div className="container">
+
+      {/* header */}
+      <div style={{ marginBottom: 52 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 24 }}>
+          <span className={`step-dot ${step >= 1 ? "active" : ""}`} aria-hidden="true" />
+          <span className={`step-dot ${step >= 2 ? "active" : ""}`} aria-hidden="true" />
+          <span style={{ fontSize: 9, letterSpacing: "0.25em", color: "#6B6B78", marginLeft: 4 }}>
+            étape {step} / 2
+          </span>
+        </div>
+        <h1 className="title">
+          {step === 1
+            ? <span>ta <span style={{ color: "#1C5FD1" }}>vie</span><br/>en semaines.</span>
+            : <span>voici<br/><span style={{ color: "#1C5FD1" }}>ta vie.</span></span>}
+        </h1>
+        <p className="subtitle">
+          {step === 1
+            ? "une visualisation du temps"
+            : `${TOTAL_WEEKS.toLocaleString("fr-FR")} semaines · ${LIFE_YEARS} ans estimés`}
+        </p>
+      </div>
+
+      {/* ── étape 1 ── */}
+      {step === 1 && (
+        <div>
+          <div style={{ maxWidth: 440 }}>
+            <label className="input-label" htmlFor="dob">date de naissance</label>
+            <input
+              id="dob" type="date" className="date-input"
+              value={birthDate} onChange={e => setBirthDate(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && handleSubmit()}
+              max={new Date().toISOString().split("T")[0]}
+              aria-describedby={error ? "input-error" : undefined}
+            />
+            {error && <p id="input-error" className="error-msg" role="alert">{error}</p>}
+            <button className="submit-btn" onClick={handleSubmit}>
+              visualiser →
+            </button>
+          </div>
+          <div className="quote-block">
+            "la bonne conception est aussi peu de conception que possible."
+            <br /><br />
+            chaque carré est une semaine. les <strong style={{ color: "#1C5FD1", fontStyle: "normal", fontWeight: 500 }}>bleus</strong> sont vécus. les clairs attendent encore.
+          </div>
+        </div>
+      )}
+
+      {/* ── étape 2 ── */}
+      {step === 2 && data && (
+        <div>
+          <button className="back-btn" onClick={() => setStep(1)} aria-label="retour à l'étape 1">
+            ← retour
+          </button>
+
+          {/* âge */}
+          <div className={`fade-up d1 ${revealed ? "visible" : ""}`} style={{ marginBottom: 52 }}>
+            <div>
+              <span className="age-number" aria-label={`${data.age} ans`}>{data.age}</span>
+              <span style={{ marginLeft: 10, fontFamily: "'DM Mono',monospace", fontSize: 11, letterSpacing: "0.15em", color: "#1C5FD1", verticalAlign: "super" }}>
+                ans
+              </span>
+            </div>
+            <div className="weeks-badge" role="status">
+              {fmt(data.weeksLived)} semaines vécues
+            </div>
+          </div>
+
+          <div className="divider" />
+
+          {/* grille */}
+          <div className={`fade-up d2 ${revealed ? "visible" : ""}`}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 16, flexWrap: "wrap", gap: 8 }}>
+              <span style={{ fontSize: 9, letterSpacing: "0.2em", color: "#6B6B78" }}>une case = une semaine</span>
+              <div style={{ display: "flex", gap: 16, fontSize: 9, letterSpacing: "0.15em", color: "#6B6B78" }} role="list" aria-label="légende">
+                {[
+                  ["#1C5FD1", "#E4E4E8", "vécue"],
+                  ["#D97706", "#E4E4E8", "en cours"],
+                  ["#F2F2F0", "#E4E4E8", "à venir"],
+                ].map(([bg, border, lbl], i) => (
+                  <span key={i} role="listitem" style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                    <span className="legend-swatch" style={{ background: bg, border: `1.5px solid ${border}` }} aria-hidden="true" />
+                    {lbl}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="grid-wrapper" role="img" aria-label={`grille de ${TOTAL_WEEKS} semaines, ${data.weeksLived} vécues`}>
+              <div className="grid">
+                {Array.from({ length: TOTAL_WEEKS }).map((_, i) => (
+                  <div
+                    key={i}
+                    className={`wk ${i < data.weeksLived - 1 ? "lived" : i === data.weeksLived - 1 ? "current" : "remaining"}`}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* stats */}
+          <div
+            className={`stats-grid fade-up d3 ${revealed ? "visible" : ""}`}
+            style={{ marginTop: 56 }}
+            role="list"
+            aria-label="statistiques de vie"
+          >
+            {stats.map((s, i) => (
+              <div key={i} className="stat-cell" role="listitem">
+                <div className="stat-value" aria-label={`${s.value} ${s.label}`}>{s.value}</div>
+                <div className="stat-label">{s.label}</div>
+                <div className="stat-sub">{s.sub}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* progression */}
+          <div className={`fade-up d4 ${revealed ? "visible" : ""}`} style={{ marginTop: 48 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, letterSpacing: "0.15em", color: "#6B6B78", marginBottom: 10 }}>
+              <span>naissance</span>
+              <span style={{ color: "#1C5FD1", fontWeight: 500 }}>{data.percentLived.toFixed(1)} % écoulé</span>
+              <span>90 ans</span>
+            </div>
+            <div
+              className="progress-track"
+              role="progressbar"
+              aria-valuenow={Math.round(data.percentLived)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={`${data.percentLived.toFixed(1)}% de la vie écoulée`}
+            >
+              <div className="progress-fill" style={{ width: revealed ? `${data.percentLived}%` : "0%" }} />
+            </div>
+          </div>
+
+          <div className={`footer-note fade-up d5 ${revealed ? "visible" : ""}`} aria-live="polite">
+            le temps est la seule ressource qui ne se renouvelle pas.
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
